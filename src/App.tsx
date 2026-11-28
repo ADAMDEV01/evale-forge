@@ -224,7 +224,7 @@ function Workspace({
           <div className="nav-group"><div className="nav-heading">Configure</div><NavLink to="/rubrics" className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}><Layers3 size={16} strokeWidth={1.8} /><span>Rubrics</span></NavLink><NavLink to="/settings" className={({ isActive }) => `nav-link ${isActive ? 'nav-active' : ''}`}><Settings2 size={16} strokeWidth={1.8} /><span>Settings</span></NavLink></div>
         </div>
         <div className="sidebar-bottom">
-          <div className="profile-row"><span className="profile-avatar">{isDemo ? 'D' : user?.email.slice(0, 1).toUpperCase()}</span><span className="profile-copy"><strong>{isDemo ? 'Local Demo' : 'Signed in'}</strong><small>{isDemo ? 'This browser only' : user?.email}</small></span></div>
+          {isDemo && <div className="profile-row"><span className="profile-avatar">D</span><span className="profile-copy"><strong>Local Demo</strong><small>This browser only</small></span></div>}
         </div>
       </aside>
       <main className="main-shell">
