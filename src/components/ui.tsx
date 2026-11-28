@@ -31,7 +31,14 @@ export function Modal({ title, description, onClose, children, wide = false }: {
 }
 
 export function LoadingState() {
-  return <div className="loading-state"><LoaderCircle className="spin" size={18} /> Loading workspace data…</div>
+  return <main className="loading-screen" aria-label="Loading workspace">
+    <div className="loading-sidebar-skeleton"><span /><span /><span /><span /><span /></div>
+    <div className="loading-content-skeleton">
+      <div className="loading-title-skeleton" />
+      <div className="loading-metrics-skeleton">{[1, 2, 3, 4].map((item) => <span key={item} />)}</div>
+      <div className="loading-panels-skeleton"><span /><span /></div>
+    </div>
+  </main>
 }
 
 export function ErrorState({ onRetry, title = 'Couldn’t load workspace data', description = 'Check your connection and try again.' }: { onRetry: () => void; title?: string; description?: string }) {
