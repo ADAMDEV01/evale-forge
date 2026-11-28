@@ -28,10 +28,10 @@ function runTypeLabel(run: EvaluationRun) {
   return isLiveRun(run) ? `Live / ${run.provider === 'groq' ? 'Groq' : 'Ollama'}` : 'Demo / Mock'
 }
 
-function StatCard({ label, value, detail, icon: Icon, tone }: { label: string; value: string; detail: string; icon: typeof Gauge; tone: string }) {
+function StatCard({ label, value, detail, icon: Icon, tone, tooltip }: { label: string; value: string; detail: React.ReactNode; icon: typeof Gauge; tone: string; tooltip?: string }) {
   return <Card className="stat-card">
     <div className="stat-head"><span>{label}</span><span className={`stat-icon ${tone}`}><Icon size={16} /></span></div>
-    <div className="stat-value">{value}</div>
+    <div className="stat-value" title={tooltip}>{value}</div>
     <div className="stat-foot"><span className="stat-detail-dot" aria-hidden="true" /><span>{detail}</span></div>
   </Card>
 }
@@ -39,11 +39,11 @@ export function DashboardPage({ datasets, cases, runs, failures, onNavigate }: {
   const liveRuns = runs.filter(isLiveRun)
   const demoRuns = runs.filter((run) => !isLiveRun(run))
   const completed = liveRuns.filter((run) => run.status === 'Completed')
-  const avgAccuracy = completed.length ? (completed.reduce((sum, run) => sum + run.accuracy, 0) / completed.length).toFixed(1) : '—'
+  const avgAccuracy = completed.length ? (completed.reduce((sum, run) => sum + run.accuracy, 0) / completed.length).toFixed(1) : 'N/A'
   const avgLatency = completed.length ? Math.round(completed.reduce((sum, run) => sum + run.latency, 0) / completed.length) : null
   const totalCases = completed.reduce((sum, run) => sum + run.total, 0)
   const failedCases = completed.reduce((sum, run) => sum + run.failed, 0)
-  const failureRate = totalCases ? (failedCases / totalCases * 100).toFixed(1) : '—'
+  const failureRate = totalCases ? (failedCases / totalCases * 100).toFixed(1) : 'N/A'
   const accuracySeries = [...completed].reverse().map((run) => ({
     date: run.date,
     accuracy: run.accuracy,
@@ -73,11 +73,12 @@ export function DashboardPage({ datasets, cases, runs, failures, onNavigate }: {
   return <div className="page dashboard-page">
     <PageHeader eyebrow={today} title={greeting} description="Here’s what’s happening across your AI evaluations." actions={<><Button onClick={() => onNavigate('/datasets')}><Plus size={15} /> New dataset</Button><Button variant="primary" onClick={() => onNavigate('/evaluations/new')}><FlaskConical size={15} /> Run evaluation</Button></>} />
     <div className="stats-grid">
-      <StatCard label="Evaluation runs" value={runs.length.toLocaleString()} detail={`${liveRuns.length} Live · ${demoRuns.length} Demo · ${datasets.length === 1 ? '1 dataset' : `${datasets.length} datasets`}`} icon={FlaskConical} tone="violet-icon" />
-      <StatCard label="Average accuracy" value={avgAccuracy === '—' ? '—' : `${avgAccuracy}%`} detail={`${completed.length} completed Live runs`} icon={Target} tone="blue-icon" />
-      <StatCard label="Average latency" value={avgLatency === null ? '—' : `${avgLatency} ms`} detail={`${completed.length} completed Live runs`} icon={Timer} tone="green-icon" />
-      <StatCard label="Failure rate" value={failureRate === '—' ? '—' : `${failureRate}%`} detail={`${failedCases.toLocaleString()} failed · ${totalCases.toLocaleString()} live ${totalCases === 1 ? 'test' : 'tests'}`} icon={ShieldCheck} tone="amber-icon" />
+      <StatCard label="Evaluation runs" value={runs.length.toLocaleString()} detail={<span className="stat-mode-badges"><Badge tone="violet">{liveRuns.length} Live</Badge><Badge tone="neutral">{demoRuns.length} Demo</Badge><Badge tone="blue">{datasets.length} {datasets.length === 1 ? "dataset" : "datasets"}</Badge></span>} icon={FlaskConical} tone="violet-icon" tooltip="Counts are separated by execution mode; Live uses a configured provider and Demo uses sample results." />
+      <StatCard label="Average accuracy" value={avgAccuracy === 'N/A' ? 'N/A' : `${avgAccuracy}%`} detail={completed.length ? `${completed.length} completed Live runs` : "No completed Live runs yet"} icon={Target} tone="blue-icon" tooltip="Accuracy is unavailable until at least one Live provider run completes." />
+      <StatCard label="Average latency" value={avgLatency === null ? 'N/A' : `${avgLatency} ms`} detail={completed.length ? `${completed.length} completed Live runs` : "No Live latency samples yet"} icon={Timer} tone="green-icon" tooltip="Latency is unavailable until a Live provider response has been recorded." />
+      <StatCard label="Failure rate" value={failureRate === 'N/A' ? 'N/A' : `${failureRate}%`} detail={totalCases ? `${failedCases.toLocaleString()} failed · ${totalCases.toLocaleString()} Live tests` : "No completed Live test results yet"} icon={ShieldCheck} tone="amber-icon" tooltip="Failure rate needs at least one completed Live test result." />
     </div>
+    {runs.length > 0 ? (
     <div className="dashboard-charts">
       <Card className="chart-card accuracy-chart">
         <div className="card-heading"><div><h2>Live accuracy over time</h2><p>Completed Live provider evaluation runs only</p></div></div>
@@ -124,6 +125,16 @@ export function DashboardPage({ datasets, cases, runs, failures, onNavigate }: {
         </div>}
       </Card>
     </div>
+    ) : (
+      <Card className="chart-card chart-onboarding">
+        <div className="chart-empty-state" role="status">
+          <span className="chart-empty-icon"><Activity size={19} /></span>
+          <strong>Your evaluation dashboard starts with a run</strong>
+          <p>Create a Demo run to explore the workflow with clearly labeled sample results, or configure a Live provider to measure real model responses. Accuracy and latency remain N/A until Live results exist.</p>
+          <div className="chart-empty-actions"><button className="text-button" onClick={() => onNavigate('/evaluations/new')}>Start an evaluation <ArrowRight size={14} /></button><button className="text-button" onClick={() => onNavigate('/datasets')}>Review datasets <ArrowRight size={14} /></button></div>
+        </div>
+      </Card>
+    )}
     <div className="dashboard-lower">
       <Card className="table-card recent-runs"><div className="card-heading"><div><h2>Recent evaluation runs</h2><p>Demo and Live runs are labeled separately</p></div><button className="text-button" onClick={() => onNavigate('/evaluations')}>View all <ArrowRight size={14} /></button></div><RunTable runs={runs.slice(0, 4)} onNavigate={onNavigate} compact emptyAction={<button className="text-button" onClick={() => onNavigate('/evaluations/new')}>Open evaluation wizard <ArrowRight size={14} /></button>} /></Card>
       <Card className="model-summary"><div className="card-heading"><div><h2>Live model performance</h2><p>Average across completed Live provider runs only</p></div></div>{modelSummaries.length ? <div className="model-list">{modelSummaries.map((model, index) => <div className="model-row" key={model.name}><span className={`rank rank-${index + 1}`}>{index + 1}</span><span className="model-avatar" style={{ color: model.color, background: `${model.color}17` }}>{model.name.split(' ').map((word) => word[0]).slice(0, 2).join('')}</span><span className="model-name"><strong>{model.name}</strong><small>{model.provider}</small></span><span className="model-score">{model.accuracy.toFixed(1)}%<small>accuracy</small></span></div>)}</div> : <p className="muted-copy">No completed Live provider evaluation runs yet.</p>}<button className="model-compare" onClick={() => onNavigate('/comparisons')}><GitCompareArrows size={14} /> Compare models <ArrowRight size={13} /></button></Card>
