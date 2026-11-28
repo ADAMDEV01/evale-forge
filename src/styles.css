@@ -821,3 +821,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .chart-onboarding { grid-column: 1 / -1; min-height: 300px; display: grid; place-items: center; }
 .session-mode { cursor: help; }
 .stat-value[title] { cursor: help; }
+
+.stat-mode-badges { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.stat-mode-badges .badge { font-size:9px; padding:3px 7px; }
