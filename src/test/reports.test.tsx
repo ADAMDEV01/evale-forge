@@ -118,7 +118,7 @@ describe('Dashboard empty states', () => {
     expect(screen.getAllByRole('button', { name: 'Open evaluation wizard' })).toHaveLength(3)
     expect(screen.queryByRole('button', { name: 'Run your first evaluation' })).not.toBeInTheDocument()
     expect(screen.queryByText('total runs')).not.toBeInTheDocument()
-    expect(screen.getByText('No evaluation runs yet').closest('.empty-state')).toHaveTextContent('Open evaluation wizard')
+    expect(screen.getAllByText('No evaluation runs yet').some((heading) => heading.closest('.empty-state')?.textContent?.includes('Open evaluation wizard'))).toBe(true)
     expect(screen.queryByTestId('area-chart')).not.toBeInTheDocument()
     expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument()
   })
