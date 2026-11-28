@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
-import { LoaderCircle, Search, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'sm' | 'md' }
 export function Button({ variant = 'secondary', size = 'md', className = '', ...props }: ButtonProps) {
