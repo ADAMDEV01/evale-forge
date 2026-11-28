@@ -111,8 +111,8 @@ describe('Dashboard empty states', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByText('0 failed · 0 live tests')).toBeInTheDocument()
-    expect(screen.getByText('0 Live · 0 Demo · 0 datasets')).toBeInTheDocument()
+    expect(screen.getByText('No completed Live test results yet')).toBeInTheDocument()
+    expect(screen.getByText('0 Live')).toBeInTheDocument()\n    expect(screen.getByText('0 Demo')).toBeInTheDocument()\n    expect(screen.getByText('0 datasets')).toBeInTheDocument()
     expect(screen.getByText('No completed Live runs yet')).toBeInTheDocument()
     expect(screen.getAllByText('No evaluation runs yet')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Open evaluation wizard' })).toHaveLength(3)
@@ -139,7 +139,7 @@ describe('Dashboard empty states', () => {
         <DashboardPage datasets={[dataset]} cases={[]} runs={[]} failures={[]} onNavigate={vi.fn()} />
       </MemoryRouter>,
     )
-    expect(screen.getByText('0 Live · 0 Demo · 1 dataset')).toBeInTheDocument()
+    expect(screen.getByText('0 Live')).toBeInTheDocument()\n    expect(screen.getByText('0 Demo')).toBeInTheDocument()\n    expect(screen.getByText('1 dataset')).toBeInTheDocument()
     expect(screen.getByText('1 dataset · 0 test cases')).toBeInTheDocument()
     expect(screen.queryByText('1 datasets')).not.toBeInTheDocument()
   })
