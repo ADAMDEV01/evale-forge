@@ -97,12 +97,12 @@ export function DashboardPage({ datasets, cases, runs, failures, onNavigate }: {
           <span className="chart-empty-icon"><Activity size={19} /></span>
           <strong>No completed Live runs yet</strong>
           <p>Run your first evaluation to see accuracy trends here.</p>
-          <Button variant="primary" size="sm" onClick={() => onNavigate('/evaluations/new')}><FlaskConical size={14} /> Run your first evaluation</Button>
+          <button className="text-button" onClick={() => onNavigate('/evaluations/new')}>Open evaluation wizard <ArrowRight size={14} /></button>
         </div>}
       </Card>
 
       <Card className="chart-card runs-chart">
-        <div className="card-heading"><div><h2>Run volume</h2><p>Live and Demo runs grouped by run date</p></div><span className="chart-total"><strong>{runs.length.toLocaleString()}</strong><small>total runs</small></span></div>
+        <div className="card-heading"><div><h2>Run volume</h2><p>Live and Demo runs grouped by run date</p></div>{runs.length > 0 && <span className="chart-total"><strong>{runs.length.toLocaleString()}</strong><small>total runs</small></span>}</div>
         {volumeSeries.length ? <>
           <div className="chart-legend"><span><i className="legend-dot violet-dot" />Live provider</span><span><i className="legend-dot" />Demo / Mock</span></div>
           <div className="chart-wrap chart-lg"><ResponsiveContainer width="100%" height="100%">
@@ -120,12 +120,12 @@ export function DashboardPage({ datasets, cases, runs, failures, onNavigate }: {
           <span className="chart-empty-icon"><Activity size={19} /></span>
           <strong>No evaluation runs yet</strong>
           <p>Your Live and Demo run history will appear here.</p>
-          <Button variant="primary" size="sm" onClick={() => onNavigate('/evaluations/new')}><FlaskConical size={14} /> Run your first evaluation</Button>
+          <button className="text-button" onClick={() => onNavigate('/evaluations/new')}>Open evaluation wizard <ArrowRight size={14} /></button>
         </div>}
       </Card>
     </div>
     <div className="dashboard-lower">
-      <Card className="table-card recent-runs"><div className="card-heading"><div><h2>Recent evaluation runs</h2><p>Demo and Live runs are labeled separately</p></div><button className="text-button" onClick={() => onNavigate('/evaluations')}>View all <ArrowRight size={14} /></button></div><RunTable runs={runs.slice(0, 4)} onNavigate={onNavigate} compact /></Card>
+      <Card className="table-card recent-runs"><div className="card-heading"><div><h2>Recent evaluation runs</h2><p>Demo and Live runs are labeled separately</p></div><button className="text-button" onClick={() => onNavigate('/evaluations')}>View all <ArrowRight size={14} /></button></div><RunTable runs={runs.slice(0, 4)} onNavigate={onNavigate} compact emptyAction={<button className="text-button" onClick={() => onNavigate('/evaluations/new')}>Open evaluation wizard <ArrowRight size={14} /></button>} /></Card>
       <Card className="model-summary"><div className="card-heading"><div><h2>Live model performance</h2><p>Average across completed Live provider runs only</p></div></div>{modelSummaries.length ? <div className="model-list">{modelSummaries.map((model, index) => <div className="model-row" key={model.name}><span className={`rank rank-${index + 1}`}>{index + 1}</span><span className="model-avatar" style={{ color: model.color, background: `${model.color}17` }}>{model.name.split(' ').map((word) => word[0]).slice(0, 2).join('')}</span><span className="model-name"><strong>{model.name}</strong><small>{model.provider}</small></span><span className="model-score">{model.accuracy.toFixed(1)}%<small>accuracy</small></span></div>)}</div> : <p className="muted-copy">No completed Live provider evaluation runs yet.</p>}<button className="model-compare" onClick={() => onNavigate('/comparisons')}><GitCompareArrows size={14} /> Compare models <ArrowRight size={13} /></button></Card>
     </div>
     <div className="dashboard-bottom">
@@ -135,8 +135,8 @@ export function DashboardPage({ datasets, cases, runs, failures, onNavigate }: {
   </div>
 }
 
-export function RunTable({ runs, onNavigate, compact = false }: { runs: EvaluationRun[]; onNavigate: Navigate; compact?: boolean }) {
-  return <div className="table-wrap"><table className={`data-table ${compact ? 'compact-table' : ''}`}><thead><tr><th>Run</th><th>Type</th><th>Dataset</th><th>Model</th><th>Accuracy</th><th>Latency</th><th>Status</th>{!compact && <th>Started</th>}</tr></thead><tbody>{runs.map((run) => <tr key={run.id} className="clickable-row" onClick={() => onNavigate(`/evaluations/${run.id}`)}><td><span className="run-id">{run.id}</span></td><td><Badge tone={isLiveRun(run) ? 'violet' : 'neutral'}>{runTypeLabel(run)}</Badge></td><td><span className="table-primary">{run.dataset}</span><small className="table-secondary">{run.datasetVersion}</small></td><td><span className="model-cell-dot" />{run.model}</td><td><span className="metric-strong">{run.accuracy}%</span><span className="mini-bar"><i style={{ width: `${run.accuracy}%` }} /></span></td><td>{run.latency.toLocaleString()} ms</td><td><Badge tone={run.status === 'Completed' ? 'green' : run.status === 'Running' ? 'blue' : 'red'}><i className="status-dot" />{run.status}</Badge></td>{!compact && <td className="date-cell">{run.date}</td>}</tr>)}</tbody></table>{runs.length === 0 && <EmptyState title="No evaluation runs yet" description="Create an evaluation to see run results here." />}</div>
+export function RunTable({ runs, onNavigate, compact = false, emptyAction }: { runs: EvaluationRun[]; onNavigate: Navigate; compact?: boolean; emptyAction?: React.ReactNode }) {
+  return <div className="table-wrap">{runs.length > 0 ? <table className={`data-table ${compact ? 'compact-table' : ''}`}><thead><tr><th>Run</th><th>Type</th><th>Dataset</th><th>Model</th><th>Accuracy</th><th>Latency</th><th>Status</th>{!compact && <th>Started</th>}</tr></thead><tbody>{runs.map((run) => <tr key={run.id} className="clickable-row" onClick={() => onNavigate(`/evaluations/${run.id}`)}><td><span className="run-id">{run.id}</span></td><td><Badge tone={isLiveRun(run) ? 'violet' : 'neutral'}>{runTypeLabel(run)}</Badge></td><td><span className="table-primary">{run.dataset}</span><small className="table-secondary">{run.datasetVersion}</small></td><td><span className="model-cell-dot" />{run.model}</td><td><span className="metric-strong">{run.accuracy}%</span><span className="mini-bar"><i style={{ width: `${run.accuracy}%` }} /></span></td><td>{run.latency.toLocaleString()} ms</td><td><Badge tone={run.status === 'Completed' ? 'green' : run.status === 'Running' ? 'blue' : 'red'}><i className="status-dot" />{run.status}</Badge></td>{!compact && <td className="date-cell">{run.date}</td>}</tr>)}</tbody></table> : <EmptyState title="No evaluation runs yet" description="Create an evaluation to see run results here." action={emptyAction} />}</div>
 }
 
 function DatasetForm({ dataset, onClose, onSave }: { dataset?: Dataset; onClose: () => void; onSave: (dataset: Dataset) => Promise<unknown> }) {
