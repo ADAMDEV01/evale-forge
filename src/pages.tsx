@@ -28,7 +28,7 @@ function runTypeLabel(run: EvaluationRun) {
   return isLiveRun(run) ? `Live / ${run.provider === 'groq' ? 'Groq' : 'Ollama'}` : 'Demo / Mock'
 }
 
-function StatCard({ label, value, detail, icon: Icon, tone, tooltip }: { label: string; value: string; detail: string; icon: typeof Gauge; tone: string; tooltip?: string }) {
+function StatCard({ label, value, detail, icon: Icon, tone, tooltip }: { label: string; value: string; detail: React.ReactNode; icon: typeof Gauge; tone: string; tooltip?: string }) {
   return <Card className="stat-card">
     <div className="stat-head"><span>{label}</span><span className={`stat-icon ${tone}`}><Icon size={16} /></span></div>
     <div className="stat-value" title={tooltip}>{value}</div>
@@ -73,7 +73,7 @@ export function DashboardPage({ datasets, cases, runs, failures, onNavigate }: {
   return <div className="page dashboard-page">
     <PageHeader eyebrow={today} title={greeting} description="Here’s what’s happening across your AI evaluations." actions={<><Button onClick={() => onNavigate('/datasets')}><Plus size={15} /> New dataset</Button><Button variant="primary" onClick={() => onNavigate('/evaluations/new')}><FlaskConical size={15} /> Run evaluation</Button></>} />
     <div className="stats-grid">
-      <StatCard label="Evaluation runs" value={runs.length.toLocaleString()} detail={`${liveRuns.length} Live · ${demoRuns.length} Demo · ${datasets.length} datasets`} icon={FlaskConical} tone="violet-icon" tooltip="Counts are separated by execution mode; Live uses a configured provider and Demo uses sample results." />
+      <StatCard label="Evaluation runs" value={runs.length.toLocaleString()} detail={<span className="stat-mode-badges"><Badge tone="violet">{liveRuns.length} Live</Badge><Badge tone="neutral">{demoRuns.length} Demo</Badge><Badge tone="blue">{datasets.length} {datasets.length === 1 ? "dataset" : "datasets"}</Badge></span>} icon={FlaskConical} tone="violet-icon" tooltip="Counts are separated by execution mode; Live uses a configured provider and Demo uses sample results." />
       <StatCard label="Average accuracy" value={avgAccuracy === 'N/A' ? 'N/A' : `${avgAccuracy}%`} detail={completed.length ? `${completed.length} completed Live runs` : "No completed Live runs yet"} icon={Target} tone="blue-icon" tooltip="Accuracy is unavailable until at least one Live provider run completes." />
       <StatCard label="Average latency" value={avgLatency === null ? 'N/A' : `${avgLatency} ms`} detail={completed.length ? `${completed.length} completed Live runs` : "No completed Live runs yet"} icon={Timer} tone="green-icon" tooltip="Latency is unavailable until a Live provider response has been recorded." />
       <StatCard label="Failure rate" value={failureRate === 'N/A' ? 'N/A' : `${failureRate}%`} detail={totalCases ? `${failedCases.toLocaleString()} failed · ${totalCases.toLocaleString()} Live tests` : "No completed Live test results yet"} icon={ShieldCheck} tone="amber-icon" tooltip="Failure rate needs at least one completed Live test result." />
