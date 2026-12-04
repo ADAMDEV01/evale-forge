@@ -105,9 +105,12 @@ describe('Authentication API client', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const restore = api.restoreSession()
+    const rejectionAssertion = expect(restore).rejects.toThrow(
+      'Session restoration timed out after 12 seconds',
+    )
     await vi.advanceTimersByTimeAsync(12_000)
 
-    await expect(restore).rejects.toThrow('Session restoration timed out after 12 seconds')
+    await rejectionAssertion
     expect(observedRequest.signal?.aborted).toBe(true)
   })
 
