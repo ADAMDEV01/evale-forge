@@ -21,6 +21,19 @@ def _engine_connect_args(database_url: str | URL) -> dict[str, bool]:
     return {}
 
 
+def _engine_pool_options(database_url: str | URL) -> dict[str, int | bool]:
+    options: dict[str, int | bool] = {'pool_pre_ping': True}
+    if make_url(database_url).get_backend_name() == 'postgresql':
+        # Keep per-instance connections bounded when Vercel scales functions out.
+        options.update({
+            'pool_size': 2,
+            'max_overflow': 0,
+            'pool_timeout': 10,
+            'pool_recycle': 1800,
+        })
+    return options
+
+
 def _sqlite_url_without_create(database_url: str | URL) -> URL:
     parsed_url = make_url(database_url)
     if parsed_url.get_backend_name() != 'sqlite':
@@ -60,7 +73,7 @@ def _create_engine(database_url: str | URL):
     configured_engine = create_engine(
         normalized_url,
         connect_args=_engine_connect_args(database_url),
-        pool_pre_ping=True,
+        **_engine_pool_options(database_url),
     )
     if configured_engine.dialect.name == 'sqlite':
         def enable_sqlite_foreign_keys(dbapi_connection, _connection_record):

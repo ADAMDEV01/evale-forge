@@ -13,6 +13,9 @@ const importMetaWithEnv = import.meta as ImportMeta & {
 const API_BASE = importMetaWithEnv.env?.VITE_API_URL
   || (importMetaWithEnv.env?.DEV ? 'http://localhost:8000/api' : '/api')
 
+// Do not let a serverless cold start keep the application on an infinite loader.
+const SESSION_RESTORE_TIMEOUT_MS = 12_000
+
 const pause = (ms = 180) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
 type RunPersistenceRequest = Omit<EvaluationRun, 'dataset'> & { dataset_id: string }
@@ -113,10 +116,13 @@ async function fetchRaw(path: string, init: RequestInit = {}): Promise<Response>
 
 function refreshSession(): Promise<AuthResponse | null> {
   if (refreshRequest) return refreshRequest
-  const pendingRequest = (async () => {
+
+  const controller = new AbortController()
+  const request = (async () => {
     const response = await fetchRaw('/auth/refresh', {
       method: 'POST',
       credentials: 'include',
+      signal: controller.signal,
     })
     if (response.status === 401) {
       setAccessToken(null)
@@ -127,6 +133,20 @@ function refreshSession(): Promise<AuthResponse | null> {
     setAccessToken(payload.access_token)
     return payload
   })()
+
+  let timeoutId: number | undefined
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timeoutId = window.setTimeout(() => {
+      reject(new Error(
+        `Session restoration timed out after ${SESSION_RESTORE_TIMEOUT_MS / 1000} seconds. Please retry or sign in.`,
+      ))
+      controller.abort()
+    }, SESSION_RESTORE_TIMEOUT_MS)
+  })
+  const pendingRequest = Promise.race([request, timeout]).finally(() => {
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+  })
+
   refreshRequest = pendingRequest
   void pendingRequest.then(
     () => { if (refreshRequest === pendingRequest) refreshRequest = null },

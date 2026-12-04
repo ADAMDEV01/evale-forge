@@ -11,6 +11,7 @@ from backend.app.db.database import (
     Base,
     _create_engine,
     _engine_connect_args,
+    _engine_pool_options,
     _normalize_database_url,
     _sqlite_url_without_create,
 )
@@ -231,3 +232,18 @@ def test_application_sqlite_engine_rejects_invalid_foreign_key(application_sqlit
 
 def test_postgresql_engine_configuration_omits_sqlite_connection_options():
     assert _engine_connect_args('postgresql+psycopg://user:password@host:5432/evalforge') == {}
+
+
+
+def test_postgresql_pool_is_bounded_for_serverless_instances():
+    assert _engine_pool_options('postgresql+psycopg://user:password@host:5432/evalforge') == {
+        'pool_pre_ping': True,
+        'pool_size': 2,
+        'max_overflow': 0,
+        'pool_timeout': 10,
+        'pool_recycle': 1800,
+    }
+
+
+def test_sqlite_pool_keeps_default_pool_sizing():
+    assert _engine_pool_options('sqlite:///./evalforge.db') == {'pool_pre_ping': True}
