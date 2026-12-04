@@ -55,7 +55,16 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title='EvalForge API', version='1.0.0', lifespan=lifespan)
+app = FastAPI(
+    title='EvalForge API',
+    version='1.0.0',
+    lifespan=lifespan,
+    # The project uses standard Python logging and does not configure OTel
+    # providers/exporters. Disable FastAPI's optional OTel ASGI middleware
+    # until a real provider is configured; otherwise requests can fail before
+    # reaching their route when an incompatible logger provider is present.
+    telemetry={'tracing': False, 'metrics': False, 'logs': False},
+)
 
 
 app.add_middleware(
