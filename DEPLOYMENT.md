@@ -186,6 +186,8 @@ deployed domain:
 - `GET /api/health` returns the expected health response.
 - Frontend requests use `/api`, not `localhost`.
 - Signup and login work over HTTPS and the refresh cookie is stored securely.
+- A delayed `/api/auth/refresh` returns the UI to a recoverable sign-in state after
+  the 12-second client timeout instead of leaving an infinite loading screen.
 - A user's datasets, test cases, rubrics, runs, and failures are scoped to that
   authenticated user.
 - The configured Groq API key is accepted and a real Groq evaluation completes.

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -55,6 +55,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   api.clearAccessToken()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -88,6 +89,26 @@ describe('Authentication API client', () => {
       response(422, { detail: 'Password must be at least 12 characters' }),
     ))
     await expect(api.register(userA.email, 'short')).rejects.toThrow('Password must be at least 12 characters')
+  })
+
+  it('aborts a stalled session refresh after the timeout', async () => {
+    vi.useFakeTimers()
+    let requestSignal: AbortSignal | null = null
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      requestSignal = init?.signal ?? null
+      return new Promise<Response>((_resolve, reject) => {
+        requestSignal?.addEventListener('abort', () => {
+          reject(new DOMException('The request was aborted.', 'AbortError'))
+        }, { once: true })
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const restore = api.restoreSession()
+    await vi.advanceTimersByTimeAsync(12_000)
+
+    await expect(restore).rejects.toThrow('Session restoration timed out after 12 seconds')
+    expect(requestSignal?.aborted).toBe(true)
   })
 
   it('restores a session through the HttpOnly refresh cookie and shares startup refreshes', async () => {
@@ -324,6 +345,26 @@ describe('Authentication UI and protected workspace', () => {
     expect(screen.queryByText('User A private dataset')).not.toBeInTheDocument()
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
     expect(refreshRequests).toBe(2)
+  })
+
+  it('shows a sign-in fallback instead of an infinite loader when startup restore times out', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        reject(new DOMException('The request was aborted.', 'AbortError'))
+      }, { once: true })
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+    renderApp()
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12_000)
+    })
+
+    expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Session restoration timed out after 12 seconds')
+    expect(screen.getByRole('button', { name: 'Retry session' })).toBeInTheDocument()
   })
 
   it('offers session restoration again after a temporary startup refresh failure', async () => {
