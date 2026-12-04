@@ -93,11 +93,11 @@ describe('Authentication API client', () => {
 
   it('aborts a stalled session refresh after the timeout', async () => {
     vi.useFakeTimers()
-    let requestSignal: AbortSignal | null = null
+    const observedRequest: { signal: AbortSignal | null } = { signal: null }
     const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-      requestSignal = init?.signal ?? null
+      observedRequest.signal = init?.signal ?? null
       return new Promise<Response>((_resolve, reject) => {
-        requestSignal?.addEventListener('abort', () => {
+        observedRequest.signal?.addEventListener('abort', () => {
           reject(new DOMException('The request was aborted.', 'AbortError'))
         }, { once: true })
       })
@@ -108,7 +108,7 @@ describe('Authentication API client', () => {
     await vi.advanceTimersByTimeAsync(12_000)
 
     await expect(restore).rejects.toThrow('Session restoration timed out after 12 seconds')
-    expect(requestSignal?.aborted).toBe(true)
+    expect(observedRequest.signal?.aborted).toBe(true)
   })
 
   it('restores a session through the HttpOnly refresh cookie and shares startup refreshes', async () => {
